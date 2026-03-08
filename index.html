@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Purse-ing — AI Financial Analysis</title>
+<meta name="description" content="Upload your bank statements, get AI-powered spending analysis and retirement readiness assessment.">
+<meta name="theme-color" content="#6366f1">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👛</text></svg>">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👛</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+    --bg: #faf8f4;
+    --bg-card: #ffffff;
+    --accent: #6366f1;
+    --accent-light: #e0e1ff;
+    --accent-dark: #4f46e5;
+    --green: #22c55e;
+    --green-bg: #f0fdf4;
+    --amber: #f59e0b;
+    --amber-bg: #fffbeb;
+    --red: #ef4444;
+    --red-bg: #fef2f2;
+    --text: #1e293b;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-lg: 0 4px 12px rgba(0,0,0,0.1);
+    --radius: 12px;
+    --font: 'DM Sans', -apple-system, sans-serif;
+}
+
+body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+}
+
+/* Header */
+.header {
+    background: white;
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.logo {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.logo span { font-size: 26px; }
+
+/* Progress bar */
+.progress-bar {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 24px 24px 0;
+    max-width: 700px;
+    margin: 0 auto;
+}
+
+.progress-step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.progress-step.active { color: var(--accent); }
+.progress-step.done { color: var(--green); }
+
+.progress-dot {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+.progress-step.active .progress-dot { background: var(--accent); color: white; }
+.progress-step.done .progress-dot { background: var(--green); color: white; }
+
+.progress-line {
+    flex: 1;
+    height: 2px;
+    background: var(--border);
+    margin: 0 8px;
+    min-width: 20px;
+}
+
+.progress-line.done { background: var(--green); }
+
+/* Main container */
+.container {
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+.results-container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+/* Cards */
+.card {
+    background: var(--bg-card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 32px;
+    margin-bottom: 20px;
+}
+
+.card h2 {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+
+.card p.subtitle {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-bottom: 24px;
+}
+
+/* Step visibility */
+.step { display: none; }
+.step.active { display: block; }
+
+/* Upload area */
+.upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 48px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--bg);
+}
+
+.upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--accent);
+    background: var(--accent-light);
+}
+
+.upload-zone .icon { font-size: 40px; margin-bottom: 12px; }
+.upload-zone .label { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+.upload-zone .hint { font-size: 13px; color: var(--text-muted); }
+
+.upload-zone input[type="file"] { display: none; }
+
+/* File list */
+.file-list {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.file-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--bg);
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.file-item .name { font-weight: 500; }
+.file-item .meta { color: var(--text-muted); font-size: 13px; }
+.file-item .remove {
+    background: none;
+    border: none;
+    color: var(--red);
+    cursor: pointer;
+    font-size: 18px;
+    padding: 0 4px;
+}
+
+/* Preview table */
+.preview-wrap {
+    margin-top: 20px;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.preview-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.preview-table th {
+    background: var(--bg);
+    padding: 10px 12px;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+}
+
+.preview-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+}
+
+.preview-table tr:last-child td { border-bottom: none; }
+
+.preview-table .amount-negative { color: var(--red); }
+.preview-table .amount-positive { color: var(--green); }
+
+.preview-summary {
+    margin-top: 12px;
+    padding: 12px 16px;
+    background: var(--accent-light);
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--accent-dark);
+    font-weight: 500;
+}
+
+/* Form fields */
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+
+label .optional {
+    font-weight: 400;
+    color: var(--text-muted);
+}
+
+input[type="number"], input[type="text"], textarea, select {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: var(--font);
+    font-size: 14px;
+    background: white;
+    color: var(--text);
+    transition: border-color 0.2s;
+}
+
+input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-light);
+}
+
+textarea { resize: vertical; min-height: 80px; }
+
+/* Dynamic list (assets/liabilities) */
+.dynamic-list { display: flex; flex-direction: column; gap: 10px; }
+
+.dynamic-row {
+    display: grid;
+    grid-template-columns: 1fr 120px 120px 32px;
+    gap: 8px;
+    align-items: end;
+}
+
+.dynamic-row.two-col {
+    grid-template-columns: 1fr 140px 32px;
+}
+
+.dynamic-row input { margin-bottom: 0; }
+
+.btn-remove-row {
+    background: none;
+    border: none;
+    color: var(--red);
+    font-size: 20px;
+    cursor: pointer;
+    padding: 8px 0;
+    line-height: 1;
+}
+
+.btn-add-row {
+    background: none;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-family: var(--font);
+    font-size: 14px;
+    color: var(--accent);
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.2s;
+}
+
+.btn-add-row:hover { border-color: var(--accent); background: var(--accent-light); }
+
+/* Buttons */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 28px;
+    border-radius: 8px;
+    font-family: var(--font);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+}
+
+.btn-primary {
+    background: var(--accent);
+    color: white;
+}
+.btn-primary:hover { background: var(--accent-dark); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btn-secondary {
+    background: white;
+    color: var(--text);
+    border: 1px solid var(--border);
+}
+.btn-secondary:hover { background: var(--bg); }
+
+.btn-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 24px;
+}
+
+/* Loading state */
+.loading-card {
+    text-align: center;
+    padding: 64px 32px;
+}
+
+.spinner {
+    width: 48px;
+    height: 48px;
+    border: 4px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 20px;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading-card h2 { margin-bottom: 8px; }
+.loading-card p { color: var(--text-muted); font-size: 14px; }
+
+/* Results */
+.score-card {
+    text-align: center;
+    padding: 32px;
+}
+
+.score-ring {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    margin: 0 auto 16px;
+    border: 6px solid;
+}
+
+.score-ring.green { border-color: var(--green); background: var(--green-bg); }
+.score-ring.amber { border-color: var(--amber); background: var(--amber-bg); }
+.score-ring.red { border-color: var(--red); background: var(--red-bg); }
+
+.score-number {
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.score-label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 4px;
+}
+
+.score-ring.green .score-number, .score-ring.green .score-label { color: var(--green); }
+.score-ring.amber .score-number, .score-ring.amber .score-label { color: var(--amber); }
+.score-ring.red .score-number, .score-ring.red .score-label { color: var(--red); }
+
+.score-summary {
+    font-size: 15px;
+    color: var(--text);
+    max-width: 500px;
+    margin: 0 auto;
+    line-height: 1.7;
+}
+
+/* Cashflow bar */
+.cashflow-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.cashflow-item {
+    text-align: center;
+    padding: 16px;
+    border-radius: 8px;
+    background: var(--bg);
+}
+
+.cashflow-item .value {
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.cashflow-item .label {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+    margin-top: 4px;
+}
+
+.cashflow-item.income .value { color: var(--green); }
+.cashflow-item.spending .value { color: var(--red); }
+.cashflow-item.surplus .value { color: var(--accent); }
+
+.savings-rate {
+    text-align: center;
+    padding: 12px;
+    background: var(--accent-light);
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--accent-dark);
+    font-weight: 600;
+}
+
+/* Category bars */
+.category-list { display: flex; flex-direction: column; gap: 12px; }
+
+.category-row {
+    display: grid;
+    grid-template-columns: 150px 1fr 80px;
+    gap: 12px;
+    align-items: center;
+    font-size: 14px;
+}
+
+.category-name {
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.category-bar-wrap {
+    height: 24px;
+    background: var(--bg);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.category-bar {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 4px;
+    min-width: 2px;
+    transition: width 0.5s ease;
+}
+
+.category-amount {
+    text-align: right;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.category-detail {
+    grid-column: 1 / -1;
+    padding: 0 0 0 162px;
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.6;
+}
+
+/* Observations & recommendations */
+.insight-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.insight-list li {
+    padding: 12px 16px;
+    background: var(--bg);
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.6;
+    border-left: 3px solid var(--accent);
+}
+
+.insight-list.recommendations li { border-left-color: var(--green); }
+
+.projections-text {
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--text);
+    white-space: pre-line;
+}
+
+/* Privacy notice */
+.privacy-notice {
+    margin-top: 16px;
+    padding: 12px 16px;
+    background: var(--bg);
+    border-radius: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.6;
+}
+
+/* Section divider in results */
+.results-section { margin-bottom: 24px; }
+.results-section h3 {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Download report button */
+.download-bar {
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+/* Error */
+.error-card {
+    text-align: center;
+    padding: 48px 32px;
+}
+.error-card .icon { font-size: 40px; margin-bottom: 12px; }
+.error-card h2 { color: var(--red); margin-bottom: 8px; }
+.error-card p { color: var(--text-muted); font-size: 14px; margin-bottom: 20px; }
+
+/* Responsive */
+@media (max-width: 600px) {
+    .header { padding: 12px 16px; }
+    .container, .results-container { padding: 16px; }
+    .card { padding: 20px; }
+    .form-row { grid-template-columns: 1fr; }
+    .dynamic-row { grid-template-columns: 1fr 100px 32px; }
+    .dynamic-row.two-col { grid-template-columns: 1fr 100px 32px; }
+    .cashflow-grid { grid-template-columns: 1fr; gap: 8px; }
+    .category-row { grid-template-columns: 100px 1fr 70px; }
+    .category-detail { padding-left: 0; }
+    .progress-step .step-label { display: none; }
+    .score-ring { width: 100px; height: 100px; }
+    .score-number { font-size: 28px; }
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+    <div class="logo"><span>👛</span> Purse-ing</div>
+    <div style="font-size: 13px; color: var(--text-muted);">AI Financial Analysis</div>
+</header>
+
+<!-- Progress bar -->
+<div class="progress-bar" id="progressBar">
+    <div class="progress-step active" data-step="1">
+        <div class="progress-dot">1</div>
+        <span class="step-label">Upload</span>
+    </div>
+    <div class="progress-line"></div>
+    <div class="progress-step" data-step="2">
+        <div class="progress-dot">2</div>
+        <span class="step-label">Details</span>
+    </div>
+    <div class="progress-line"></div>
+    <div class="progress-step" data-step="3">
+        <div class="progress-dot">3</div>
+        <span class="step-label">Analysis</span>
+    </div>
+    <div class="progress-line"></div>
+    <div class="progress-step" data-step="4">
+        <div class="progress-dot">4</div>
+        <span class="step-label">Results</span>
+    </div>
+</div>
+
+<!-- Step 1: Upload -->
+<div class="container">
+<div class="step active" id="step1">
+    <div class="card">
+        <h2>Upload Bank Statements</h2>
+        <p class="subtitle">Upload CSV exports from your bank — one file per month or a single export covering the period.</p>
+
+        <div class="upload-zone" id="uploadZone">
+            <div class="icon">📄</div>
+            <div class="label">Drop CSV files here or click to browse</div>
+            <div class="hint">Supports most UK bank CSV formats</div>
+            <input type="file" id="fileInput" accept=".csv" multiple>
+        </div>
+
+        <div class="file-list" id="fileList"></div>
+
+        <div id="previewArea" style="display:none;">
+            <div class="preview-summary" id="previewSummary"></div>
+            <div class="preview-wrap">
+                <table class="preview-table" id="previewTable">
+                    <thead><tr id="previewHead"></tr></thead>
+                    <tbody id="previewBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="privacy-notice">
+            🔒 Your data is processed in memory and not stored on our servers. Transaction data is sent to Anthropic's API for analysis — Anthropic does not use API inputs for model training.
+        </div>
+
+        <div class="btn-row">
+            <div></div>
+            <button class="btn btn-primary" id="btnToStep2" disabled>Continue</button>
+        </div>
+    </div>
+</div>
+
+<!-- Step 2: Personal Details -->
+<div class="step" id="step2">
+    <div class="card">
+        <h2>Personal Details</h2>
+        <p class="subtitle">Help us build a complete picture for your retirement assessment.</p>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Current Age</label>
+                <input type="number" id="inputAge" min="18" max="100" placeholder="e.g. 35">
+            </div>
+            <div class="form-group">
+                <label>Target Retirement Age</label>
+                <input type="number" id="inputRetAge" min="40" max="100" placeholder="e.g. 60">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Annual Gross Income (£)</label>
+            <input type="number" id="inputIncome" min="0" step="1000" placeholder="e.g. 55000">
+        </div>
+
+        <h3 style="margin: 28px 0 12px; font-size: 16px;">Assets</h3>
+        <div class="dynamic-list" id="assetsList">
+            <div class="dynamic-row two-col">
+                <input type="text" placeholder="e.g. Property, Pension, ISA" class="asset-name">
+                <input type="number" placeholder="Value (£)" class="asset-value" min="0">
+                <button class="btn-remove-row" onclick="this.parentElement.remove()" title="Remove">&times;</button>
+            </div>
+        </div>
+        <button class="btn-add-row" onclick="addAssetRow()">+ Add asset</button>
+
+        <h3 style="margin: 28px 0 12px; font-size: 16px;">Liabilities</h3>
+        <div class="dynamic-list" id="liabilitiesList">
+            <div class="dynamic-row">
+                <input type="text" placeholder="e.g. Mortgage, Car loan" class="liab-name">
+                <input type="number" placeholder="Balance (£)" class="liab-balance" min="0">
+                <input type="number" placeholder="Monthly (£)" class="liab-monthly" min="0">
+                <button class="btn-remove-row" onclick="this.parentElement.remove()" title="Remove">&times;</button>
+            </div>
+        </div>
+        <button class="btn-add-row" onclick="addLiabilityRow()">+ Add liability</button>
+
+        <h3 style="margin: 28px 0 12px; font-size: 16px;">Children</h3>
+        <div class="form-group">
+            <label>Number of children and their ages <span class="optional">(optional)</span></label>
+            <input type="text" id="inputChildren" placeholder="e.g. 2 children, ages 4 and 7">
+        </div>
+
+        <h3 style="margin: 28px 0 12px; font-size: 16px;">Expected Changes</h3>
+        <div class="form-group">
+            <label>Any expected income or expense changes? <span class="optional">(optional)</span></label>
+            <textarea id="inputChanges" placeholder="e.g. Wife returning to work in 2027 (£35k salary), mortgage ends in 2030, planning to downsize in 5 years..."></textarea>
+        </div>
+
+        <div class="btn-row">
+            <button class="btn btn-secondary" onclick="goToStep(1)">Back</button>
+            <button class="btn btn-primary" id="btnAnalyse" onclick="runAnalysis()">Analyse My Finances</button>
+        </div>
+    </div>
+</div>
+
+<!-- Step 3: Loading -->
+<div class="step" id="step3">
+    <div class="card loading-card">
+        <div class="spinner"></div>
+        <h2>Analysing your finances...</h2>
+        <p>AI is categorising transactions and assessing your retirement readiness.</p>
+        <p style="margin-top: 8px; font-size: 12px; color: var(--text-muted);">This usually takes 10-20 seconds.</p>
+    </div>
+</div>
+
+<!-- Step 4: Results (wider container) -->
+</div><!-- close .container -->
+
+<div class="results-container">
+<div class="step" id="step4">
+
+    <div class="download-bar">
+        <button class="btn btn-secondary" onclick="downloadReport()">📥 Download Report</button>
+        <button class="btn btn-secondary" style="margin-left: 8px;" onclick="startOver()">↩ Start Over</button>
+    </div>
+
+    <!-- Retirement Score -->
+    <div class="card score-card results-section" id="scoreCard">
+        <h3 style="margin-bottom: 16px;">Retirement Readiness</h3>
+        <div class="score-ring" id="scoreRing">
+            <div class="score-number" id="scoreNumber">—</div>
+            <div class="score-label" id="scoreLabel">—</div>
+        </div>
+        <div class="score-summary" id="scoreSummary"></div>
+    </div>
+
+    <!-- Monthly Cashflow -->
+    <div class="card results-section" id="cashflowCard">
+        <h3>Monthly Cashflow</h3>
+        <div class="cashflow-grid" id="cashflowGrid"></div>
+        <div class="savings-rate" id="savingsRate"></div>
+    </div>
+
+    <!-- Spending Breakdown -->
+    <div class="card results-section" id="categoriesCard">
+        <h3>Spending Breakdown</h3>
+        <div class="category-list" id="categoryList"></div>
+    </div>
+
+    <!-- Observations -->
+    <div class="card results-section" id="observationsCard">
+        <h3>Key Observations</h3>
+        <ul class="insight-list" id="observationsList"></ul>
+    </div>
+
+    <!-- Recommendations -->
+    <div class="card results-section" id="recommendationsCard">
+        <h3>Recommendations</h3>
+        <ul class="insight-list recommendations" id="recommendationsList"></ul>
+    </div>
+
+    <!-- Projections -->
+    <div class="card results-section" id="projectionsCard">
+        <h3>Retirement Projections</h3>
+        <div class="projections-text" id="projectionsText"></div>
+    </div>
+
+</div>
+</div>
+
+<!-- Error state -->
+<div class="container">
+<div class="step" id="stepError">
+    <div class="card error-card">
+        <div class="icon">⚠️</div>
+        <h2>Analysis Failed</h2>
+        <p id="errorMessage">Something went wrong.</p>
+        <button class="btn btn-primary" onclick="goToStep(2)">Try Again</button>
+    </div>
+</div>
+</div>
+
+<script>
+// ===== State =====
+let parsedTransactions = [];
+let uploadedFiles = [];
+
+// ===== Step navigation =====
+function goToStep(n) {
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+    const target = document.getElementById(n === 'error' ? 'stepError' : `step${n}`);
+    if (target) target.classList.add('active');
+
+    // Update progress
+    document.querySelectorAll('.progress-step').forEach(ps => {
+        const s = parseInt(ps.dataset.step);
+        ps.classList.remove('active', 'done');
+        if (n === 'error') return;
+        if (s < n) ps.classList.add('done');
+        else if (s === n) ps.classList.add('active');
+    });
+    document.querySelectorAll('.progress-line').forEach((line, i) => {
+        line.classList.toggle('done', n !== 'error' && i + 1 < n);
+    });
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ===== File Upload =====
+const uploadZone = document.getElementById('uploadZone');
+const fileInput = document.getElementById('fileInput');
+const fileList = document.getElementById('fileList');
+
+uploadZone.addEventListener('click', () => fileInput.click());
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadZone.classList.remove('dragover');
+    handleFiles(e.dataTransfer.files);
+});
+fileInput.addEventListener('change', e => handleFiles(e.target.files));
+
+function handleFiles(files) {
+    for (const f of files) {
+        if (!f.name.toLowerCase().endsWith('.csv')) continue;
+        if (uploadedFiles.some(u => u.name === f.name)) continue;
+        uploadedFiles.push(f);
+    }
+    renderFileList();
+    if (uploadedFiles.length > 0) parseAllFiles();
+}
+
+function renderFileList() {
+    fileList.innerHTML = uploadedFiles.map((f, i) => `
+        <div class="file-item">
+            <span class="name">📄 ${f.name}</span>
+            <span class="meta">${(f.size / 1024).toFixed(1)} KB</span>
+            <button class="remove" onclick="removeFile(${i})">&times;</button>
+        </div>
+    `).join('');
+}
+
+function removeFile(i) {
+    uploadedFiles.splice(i, 1);
+    renderFileList();
+    if (uploadedFiles.length > 0) parseAllFiles();
+    else {
+        parsedTransactions = [];
+        document.getElementById('previewArea').style.display = 'none';
+        document.getElementById('btnToStep2').disabled = true;
+    }
+}
+
+async function parseAllFiles() {
+    const formData = new FormData();
+    uploadedFiles.forEach(f => formData.append('files', f));
+
+    try {
+        const res = await fetch('/api/parse-csv', { method: 'POST', body: formData });
+        const data = await res.json();
+
+        if (!res.ok) {
+            alert(data.error || 'Failed to parse CSV');
+            return;
+        }
+
+        parsedTransactions = data.transactions;
+        renderPreview(data);
+        document.getElementById('btnToStep2').disabled = false;
+    } catch (err) {
+        alert('Error parsing files: ' + err.message);
+    }
+}
+
+function renderPreview(data) {
+    const area = document.getElementById('previewArea');
+    area.style.display = 'block';
+
+    // Summary
+    const income = parsedTransactions.filter(t => t.amount > 0).reduce((s, t) => s + t.amount, 0);
+    const spending = parsedTransactions.filter(t => t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
+    document.getElementById('previewSummary').textContent =
+        `${data.count} transactions found • £${income.toFixed(0)} income • £${spending.toFixed(0)} spending`;
+
+    // Table header
+    document.getElementById('previewHead').innerHTML = '<th>Date</th><th>Description</th><th>Amount</th>';
+
+    // Show first 20 rows
+    const rows = parsedTransactions.slice(0, 20);
+    document.getElementById('previewBody').innerHTML = rows.map(t => `
+        <tr>
+            <td>${t.date}</td>
+            <td>${escapeHtml(t.description)}</td>
+            <td class="${t.amount < 0 ? 'amount-negative' : 'amount-positive'}">
+                ${t.amount < 0 ? '-' : ''}£${Math.abs(t.amount).toFixed(2)}
+            </td>
+        </tr>
+    `).join('') + (parsedTransactions.length > 20 ? `<tr><td colspan="3" style="text-align:center; color: var(--text-muted); font-style: italic;">...and ${parsedTransactions.length - 20} more transactions</td></tr>` : '');
+}
+
+function escapeHtml(s) {
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+}
+
+document.getElementById('btnToStep2').addEventListener('click', () => goToStep(2));
+
+// ===== Dynamic rows =====
+function addAssetRow() {
+    const list = document.getElementById('assetsList');
+    const row = document.createElement('div');
+    row.className = 'dynamic-row two-col';
+    row.innerHTML = `
+        <input type="text" placeholder="e.g. Property, Pension, ISA" class="asset-name">
+        <input type="number" placeholder="Value (£)" class="asset-value" min="0">
+        <button class="btn-remove-row" onclick="this.parentElement.remove()" title="Remove">&times;</button>
+    `;
+    list.appendChild(row);
+}
+
+function addLiabilityRow() {
+    const list = document.getElementById('liabilitiesList');
+    const row = document.createElement('div');
+    row.className = 'dynamic-row';
+    row.innerHTML = `
+        <input type="text" placeholder="e.g. Mortgage, Car loan" class="liab-name">
+        <input type="number" placeholder="Balance (£)" class="liab-balance" min="0">
+        <input type="number" placeholder="Monthly (£)" class="liab-monthly" min="0">
+        <button class="btn-remove-row" onclick="this.parentElement.remove()" title="Remove">&times;</button>
+    `;
+    list.appendChild(row);
+}
+
+// ===== Gather personal details =====
+function gatherPersonalDetails() {
+    const assets = [];
+    document.querySelectorAll('#assetsList .dynamic-row').forEach(row => {
+        const name = row.querySelector('.asset-name').value.trim();
+        const value = parseFloat(row.querySelector('.asset-value').value) || 0;
+        if (name) assets.push({ name, value });
+    });
+
+    const liabilities = [];
+    document.querySelectorAll('#liabilitiesList .dynamic-row').forEach(row => {
+        const name = row.querySelector('.liab-name').value.trim();
+        const balance = parseFloat(row.querySelector('.liab-balance').value) || 0;
+        const monthly = parseFloat(row.querySelector('.liab-monthly').value) || 0;
+        if (name) liabilities.push({ name, balance, monthly_payment: monthly });
+    });
+
+    return {
+        age: parseInt(document.getElementById('inputAge').value) || null,
+        retirement_age: parseInt(document.getElementById('inputRetAge').value) || null,
+        annual_income: parseFloat(document.getElementById('inputIncome').value) || null,
+        assets,
+        liabilities,
+        children_info: document.getElementById('inputChildren').value.trim() || null,
+        expected_changes: document.getElementById('inputChanges').value.trim() || null,
+    };
+}
+
+// ===== Analysis =====
+async function runAnalysis() {
+    const personal = gatherPersonalDetails();
+
+    goToStep(3);
+
+    try {
+        const res = await fetch('/api/analyse', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ transactions: parsedTransactions, personal }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+            document.getElementById('errorMessage').textContent = data.error || 'Analysis failed';
+            goToStep('error');
+            return;
+        }
+
+        renderResults(data.analysis);
+        goToStep(4);
+    } catch (err) {
+        document.getElementById('errorMessage').textContent = err.message;
+        goToStep('error');
+    }
+}
+
+// ===== Render results =====
+let lastAnalysis = null;
+
+function renderResults(analysis) {
+    lastAnalysis = analysis;
+
+    // Retirement score
+    const score = analysis.retirement_score || {};
+    const ring = document.getElementById('scoreRing');
+    ring.className = 'score-ring ' + (score.color || 'amber');
+    document.getElementById('scoreNumber').textContent = score.score || '—';
+    document.getElementById('scoreLabel').textContent = score.label || '';
+    document.getElementById('scoreSummary').textContent = score.summary || '';
+
+    // Cashflow
+    const cf = analysis.monthly_cashflow || {};
+    document.getElementById('cashflowGrid').innerHTML = `
+        <div class="cashflow-item income">
+            <div class="value">£${Math.round(cf.avg_income || 0).toLocaleString()}</div>
+            <div class="label">Avg Monthly Income</div>
+        </div>
+        <div class="cashflow-item spending">
+            <div class="value">£${Math.round(cf.avg_spending || 0).toLocaleString()}</div>
+            <div class="label">Avg Monthly Spending</div>
+        </div>
+        <div class="cashflow-item surplus">
+            <div class="value">£${Math.round(cf.avg_surplus || 0).toLocaleString()}</div>
+            <div class="label">Avg Monthly Surplus</div>
+        </div>
+    `;
+    document.getElementById('savingsRate').textContent =
+        `Savings Rate: ${(cf.savings_rate_pct || 0).toFixed(1)}% of income`;
+
+    // Categories
+    const cats = analysis.categories || [];
+    const maxCat = Math.max(...cats.map(c => Math.abs(c.monthly_avg || 0)), 1);
+    document.getElementById('categoryList').innerHTML = cats.map(c => {
+        const pct = (Math.abs(c.monthly_avg || 0) / maxCat * 100).toFixed(0);
+        return `
+            <div class="category-row">
+                <div class="category-name">${escapeHtml(c.name)}</div>
+                <div class="category-bar-wrap">
+                    <div class="category-bar" style="width: ${pct}%"></div>
+                </div>
+                <div class="category-amount">£${Math.round(Math.abs(c.monthly_avg || 0)).toLocaleString()}/mo</div>
+            </div>
+            ${c.items && c.items.length ? `<div class="category-detail">${c.items.map(escapeHtml).join(' · ')}</div>` : ''}
+        `;
+    }).join('');
+
+    // Observations
+    const obs = analysis.observations || [];
+    document.getElementById('observationsList').innerHTML =
+        obs.map(o => `<li>${escapeHtml(o)}</li>`).join('');
+
+    // Recommendations
+    const recs = analysis.recommendations || [];
+    document.getElementById('recommendationsList').innerHTML =
+        recs.map(r => `<li>${escapeHtml(r)}</li>`).join('');
+
+    // Projections
+    document.getElementById('projectionsText').textContent = analysis.projections || '';
+}
+
+// ===== Download report =====
+function downloadReport() {
+    if (!lastAnalysis) return;
+
+    const a = lastAnalysis;
+    const cf = a.monthly_cashflow || {};
+    const score = a.retirement_score || {};
+
+    const html = `<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>Purse-ing Financial Report</title>
+<style>
+body { font-family: -apple-system, sans-serif; max-width: 800px; margin: 40px auto; padding: 0 20px; color: #1e293b; line-height: 1.6; }
+h1 { color: #6366f1; border-bottom: 2px solid #6366f1; padding-bottom: 8px; }
+h2 { color: #334155; margin-top: 32px; }
+.score { text-align: center; font-size: 48px; font-weight: 700; color: ${score.color === 'green' ? '#22c55e' : score.color === 'red' ? '#ef4444' : '#f59e0b'}; }
+.score-label { text-align: center; font-size: 18px; font-weight: 600; }
+table { width: 100%; border-collapse: collapse; margin: 16px 0; }
+th, td { padding: 8px 12px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+th { background: #f8fafc; font-weight: 600; }
+.insight { padding: 10px 14px; background: #f8fafc; border-left: 3px solid #6366f1; margin: 8px 0; border-radius: 4px; }
+.rec { border-left-color: #22c55e; }
+.footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #94a3b8; text-align: center; }
+@media print { body { margin: 20px; } }
+</style></head><body>
+<h1>👛 Purse-ing Financial Report</h1>
+<p style="color: #64748b;">Generated ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+
+<h2>Retirement Readiness</h2>
+<div class="score">${score.score || '—'}/10</div>
+<div class="score-label">${escapeHtml(score.label || '')}</div>
+<p>${escapeHtml(score.summary || '')}</p>
+
+<h2>Monthly Cashflow</h2>
+<table>
+<tr><th>Income</th><td>£${Math.round(cf.avg_income || 0).toLocaleString()}</td></tr>
+<tr><th>Spending</th><td>£${Math.round(cf.avg_spending || 0).toLocaleString()}</td></tr>
+<tr><th>Surplus</th><td>£${Math.round(cf.avg_surplus || 0).toLocaleString()}</td></tr>
+<tr><th>Savings Rate</th><td>${(cf.savings_rate_pct || 0).toFixed(1)}%</td></tr>
+</table>
+
+<h2>Spending Breakdown</h2>
+<table>
+<tr><th>Category</th><th>Monthly Avg</th><th>Annual</th><th>% of Income</th></tr>
+${(a.categories || []).map(c => `<tr><td>${escapeHtml(c.name)}</td><td>£${Math.round(Math.abs(c.monthly_avg || 0)).toLocaleString()}</td><td>£${Math.round(Math.abs(c.annual || 0)).toLocaleString()}</td><td>${(c.pct_of_income || 0).toFixed(1)}%</td></tr>`).join('')}
+</table>
+
+<h2>Key Observations</h2>
+${(a.observations || []).map(o => `<div class="insight">${escapeHtml(o)}</div>`).join('')}
+
+<h2>Recommendations</h2>
+${(a.recommendations || []).map(r => `<div class="insight rec">${escapeHtml(r)}</div>`).join('')}
+
+<h2>Retirement Projections</h2>
+<p>${escapeHtml(a.projections || '').replace(/\n/g, '<br>')}</p>
+
+<div class="footer">Generated by Purse-ing — AI Financial Analysis. This is not financial advice.</div>
+</body></html>`;
+
+    const blob = new Blob([html], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `purse-ing-report-${new Date().toISOString().split('T')[0]}.html`;
+    link.click();
+    URL.revokeObjectURL(url);
+}
+
+// ===== Start over =====
+function startOver() {
+    parsedTransactions = [];
+    uploadedFiles = [];
+    lastAnalysis = null;
+    document.getElementById('fileList').innerHTML = '';
+    document.getElementById('previewArea').style.display = 'none';
+    document.getElementById('btnToStep2').disabled = true;
+    fileInput.value = '';
+    goToStep(1);
+}
+
+// ===== PWA registration =====
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
